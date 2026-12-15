@@ -1,0 +1,24 @@
+{% extends "base_tailwind.html" %}
+
+{% block body %}
+  <div class="min-h-screen flex flex-col justify-between p-page-margin">
+    <header class="w-full max-w-[1280px] mx-auto flex items-center justify-between py-2">
+      <a href="{% url 'login' %}" class="flex items-center gap-gutter-sm">
+        <div class="w-9 h-9 rounded bg-dark-primary text-dark-on-primary flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">balance</span>
+        </div>
+        <span class="font-headline text-title-lg text-dark-on-surface">WorkBalance</span>
+      </a>
+      {% block header_badge %}{% endblock %}
+    </header>
+
+    <main class="w-full {% block main_width %}max-w-[440px]{% endblock %} mx-auto my-auto py-8">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="w-full max-w-[1280px] mx-auto flex items-center justify-between py-2">
+      <span class="font-body text-body-sm text-dark-on-surface-variant">WorkBalance Workload &amp; Task Allocation</span>
+      <span class="font-mono text-mono-md text-dark-on-surface-variant">v1.0</span>
+    </footer>
+  </div>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "auth_base.html" %}
+
+{% block title %}Sign in — WorkBalance{% endblock %}
+
+{% block header_badge %}
+  <span class="font-body text-body-sm text-dark-on-surface-variant">Invite-only organization workspace</span>
+{% endblock %}
+
+{% block content %}
+  <article class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-xl flex flex-col gap-gutter-lg">
+    <header class="flex flex-col gap-gutter-xs">
+      <h1 class="font-headline text-headline-lg text-dark-on-surface text-balance">Welcome back</h1>
+      <p class="font-body text-body-md text-dark-on-surface-variant text-pretty">
+        Sign in with your organization account to view your workload, tasks, and team capacity.
+      </p>
+    </header>
+
+    {% if form_error %}
+      <div class="rounded bg-dark-error-container border border-dark-error p-3 flex items-start gap-gutter-sm text-dark-on-error-container" role="alert">
+        <span class="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">error</span>
+        <p class="font-body text-body-sm">{{ form_error }}</p>
+      </div>
+    {% endif %}
+
+    <form method="post" action="{% url 'login' %}" class="flex flex-col gap-gutter-md">
+      {% csrf_token %}
+      {% if next %}
+        <input type="hidden" name="next" value="{{ next }}">
+      {% endif %}
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-dark-on-surface">Work email or username</span>
+        <div class="relative flex items-center">
+          <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-dark-on-surface-variant absolute left-3 pointer-events-none">mail</span>
+          <input id="login-identifier" name="identifier" type="text" required autofocus
+                 value="{{ identifier|default:'' }}"
+                 placeholder="you@workbalance.io"
+                 autocomplete="username"
+                 class="w-full rounded border border-dark-outline-variant bg-dark-surface-container-lowest pl-10 pr-3 py-2.5 font-body text-body-md text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-dark-primary focus:ring-2 focus:ring-dark-primary/20 focus:outline-none transition-colors duration-state-change">
+        </div>
+      </label>
+
+      <div class="flex flex-col gap-gutter-xs">
+        <div class="flex items-center justify-between">
+          <label for="login-password" class="font-label text-label-md text-dark-on-surface">Password</label>
+          <button type="button" onclick="toggleResetBanner()" class="font-label text-label-sm text-dark-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary rounded">
+            Forgot password?
+          </button>
+        </div>
+        <div class="relative flex items-center">
+          <span aria-hidden="true" class="material-symbols-outlined text-[18px] text-dark-on-surface-variant absolute left-3 pointer-events-none">lock</span>
+          <input id="login-password" name="password" type="password" required
+                 placeholder="Enter your password"
+                 autocomplete="current-password"
+                 class="w-full rounded border border-dark-outline-variant bg-dark-surface-container-lowest pl-10 pr-10 py-2.5 font-body text-body-md text-dark-on-surface placeholder:text-dark-on-surface-variant focus:border-dark-primary focus:ring-2 focus:ring-dark-primary/20 focus:outline-none transition-colors duration-state-change">
+          <button type="button" onclick="togglePassword()" aria-label="Toggle password visibility" class="absolute right-2.5 inline-flex items-center justify-center w-7 h-7 rounded text-dark-on-surface-variant hover:text-dark-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary">
+            <span id="pw-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="reset-banner" class="hidden rounded bg-dark-surface-container-low border border-dark-outline-variant p-3 flex items-start gap-gutter-sm">
+        <span class="material-symbols-outlined text-[18px] text-dark-primary shrink-0 mt-0.5" aria-hidden="true">info</span>
+        <p class="font-body text-body-sm text-dark-on-surface-variant">
+          Password resets and new account invites are issued by your department Manager or Admin.
+        </p>
+      </div>
+
+      <button type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-4 py-2.5 rounded bg-dark-primary text-dark-on-primary font-label text-label-lg hover:bg-dark-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
+        <span>Sign in to workspace</span>
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+      </button>
+    </form>
+
+    <div class="pt-gutter-md border-t border-dark-outline-variant">
+      <p class="font-body text-body-sm text-dark-on-surface-variant text-pretty">
+        New to WorkBalance? Use the invite link sent by your Admin to set your password.
+      </p>
+    </div>
+  </article>
+{% endblock %}
+
+{% block extra_scripts %}
+  <script>
+    function togglePassword() {
+      var input = document.getElementById('login-password');
+      var icon = document.getElementById('pw-icon');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.textContent = 'visibility_off';
+      } else {
+        input.type = 'password';
+        icon.textContent = 'visibility';
+      }
+    }
+    function toggleResetBanner() {
+      document.getElementById('reset-banner').classList.toggle('hidden');
+    }
+  </script>
+{% endblock %}

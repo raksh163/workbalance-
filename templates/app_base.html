@@ -1,0 +1,165 @@
+{% extends "base_tailwind.html" %}
+
+{% block body %}
+  <div class="min-h-screen flex bg-dark-surface">
+    <!-- Persistent Role Sidebar -->
+    <aside class="w-64 shrink-0 bg-dark-surface-container-lowest border-r border-dark-outline-variant flex flex-col justify-between p-gutter-md min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+        <a href="{% url 'dashboard' %}" class="flex items-center gap-gutter-sm px-2 py-1">
+          <div class="w-8 h-8 rounded bg-dark-primary text-dark-on-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">balance</span>
+          </div>
+          <span class="font-headline text-title-lg text-dark-on-surface">WorkBalance</span>
+        </a>
+
+        {% with url_name=request.resolver_match.url_name %}
+          {% if user_profile and user_profile.role == 'admin' %}
+            <nav aria-label="Admin navigation" class="flex flex-col gap-gutter-xs">
+              <a href="{% url 'admin_overview' %}"
+                 {% if url_name == 'admin_overview' %}aria-current="page"{% endif %}
+                 class="flex items-center gap-gutter-sm px-3 py-2.5 rounded font-label text-label-lg transition-colors duration-state-change {% if url_name == 'admin_overview' %}bg-dark-secondary-container text-dark-on-secondary-container{% else %}text-dark-on-surface-variant hover:bg-dark-surface-container-low hover:text-dark-on-surface{% endif %}">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">admin_panel_settings</span>
+                <span>Admin overview</span>
+              </a>
+              <a href="{% url 'admin_users' %}"
+                 {% if url_name == 'admin_users' %}aria-current="page"{% endif %}
+                 class="flex items-center gap-gutter-sm px-3 py-2.5 rounded font-label text-label-lg transition-colors duration-state-change {% if url_name == 'admin_users' %}bg-dark-secondary-container text-dark-on-secondary-container{% else %}text-dark-on-surface-variant hover:bg-dark-surface-container-low hover:text-dark-on-surface{% endif %}">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">manage_accounts</span>
+                <span>User &amp; role directory</span>
+              </a>
+              <a href="{% url 'admin_departments_skills' %}"
+                 {% if url_name == 'admin_departments_skills' %}aria-current="page"{% endif %}
+                 class="flex items-center gap-gutter-sm px-3 py-2.5 rounded font-label text-label-lg transition-colors duration-state-change {% if url_name == 'admin_departments_skills' %}bg-dark-secondary-container text-dark-on-secondary-container{% else %}text-dark-on-surface-variant hover:bg-dark-surface-container-low hover:text-dark-on-surface{% endif %}">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">domain</span>
+                <span>Departments &amp; skills</span>
+              </a>
+              <a href="{% url 'admin_users' %}#thresholds"
+                 class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container-low hover:text-dark-on-surface font-label text-label-lg transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">tune</span>
+                <span>Workload thresholds</span>
+              </a>
+            </nav>
+          {% elif user_profile and user_profile.role == 'manager' %}
+            <nav aria-label="Manager navigation" class="flex flex-col gap-gutter-xs">
+              <a href="{% url 'manager_dashboard' %}"
+                 {% if url_name == 'manager_dashboard' %}aria-current="page"{% endif %}
+                 class="flex items-center gap-gutter-sm px-3 py-2.5 rounded font-label text-label-lg transition-colors duration-state-change {% if url_name == 'manager_dashboard' %}bg-dark-secondary-container text-dark-on-secondary-container{% else %}text-dark-on-surface-variant hover:bg-dark-surface-container-low hover:text-dark-on-surface{% endif %}">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+                <span>Overview</span>
+              </a>
+              <a href="{% url 'team_skills' %}"
+                 {% if url_name == 'team_skills' %}aria-current="page"{% endif %}
+                 class="flex items-center gap-gutter-sm px-3 py-2.5 rounded font-label text-label-lg transition-colors duration-state-change {% if url_name == 'team_skills' %}bg-dark-secondary-container text-dark-on-secondary-container{% else %}text-dark-on-surface-variant hover:bg-dark-surface-container-low hover:text-dark-on-surface{% endif %}">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">group</span>
+                <span>Team &amp; skills</span>
+              </a>
+              <a href="{% url 'create_task' %}"
+                 {% if url_name == 'create_task' %}aria-current="page"{% endif %}
+                 class="flex items-center justify-between px-3 py-2.5 rounded font-label text-label-lg transition-colors duration-state-change {% if url_name == 'create_task' %}bg-dark-secondary-container text-dark-on-secondary-container{% else %}text-dark-on-surface-variant hover:bg-dark-surface-container-low hover:text-dark-on-surface{% endif %}">
+                <span class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">assignment</span>
+                  <span>Create task &amp; queue</span>
+                </span>
+                {% if unassigned_count %}
+                  <span role="status" class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-dark-primary text-dark-on-primary font-label text-label-sm tabular-nums">
+                    {{ unassigned_count }}
+                  </span>
+                {% endif %}
+              </a>
+              <a href="{% url 'workload_analytics' %}"
+                 {% if url_name == 'workload_analytics' %}aria-current="page"{% endif %}
+                 class="flex items-center gap-gutter-sm px-3 py-2.5 rounded font-label text-label-lg transition-colors duration-state-change {% if url_name == 'workload_analytics' %}bg-dark-secondary-container text-dark-on-secondary-container{% else %}text-dark-on-surface-variant hover:bg-dark-surface-container-low hover:text-dark-on-surface{% endif %}">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">analytics</span>
+                <span>Workload analytics</span>
+              </a>
+            </nav>
+          {% else %}
+            <nav aria-label="Employee navigation" class="flex flex-col gap-gutter-xs">
+              <a href="{% url 'employee_dashboard' %}"
+                 {% if url_name == 'employee_dashboard' %}aria-current="page"{% endif %}
+                 class="flex items-center gap-gutter-sm px-3 py-2.5 rounded font-label text-label-lg transition-colors duration-state-change {% if url_name == 'employee_dashboard' %}bg-dark-secondary-container text-dark-on-secondary-container{% else %}text-dark-on-surface-variant hover:bg-dark-surface-container-low hover:text-dark-on-surface{% endif %}">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">dashboard</span>
+                <span>My dashboard</span>
+              </a>
+              <a href="{% url 'employee_dashboard' %}#assigned-tasks"
+                 class="flex items-center justify-between px-3 py-2.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container-low hover:text-dark-on-surface font-label text-label-lg transition-colors duration-state-change">
+                <span class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">assignment</span>
+                  <span>My tasks</span>
+                </span>
+                {% if my_active_task_count %}
+                  <span role="status" class="inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full bg-dark-primary text-dark-on-primary font-label text-label-sm tabular-nums">
+                    {{ my_active_task_count }}
+                  </span>
+                {% endif %}
+              </a>
+              <a href="{% url 'employee_dashboard' %}#my-skills"
+                 class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-dark-on-surface-variant hover:bg-dark-surface-container-low hover:text-dark-on-surface font-label text-label-lg transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">badge</span>
+                <span>Profile &amp; skills</span>
+              </a>
+            </nav>
+          {% endif %}
+        {% endwith %}
+      </div>
+
+      <div class="pt-gutter-md border-t border-dark-outline-variant flex flex-col gap-gutter-sm">
+        {% if user_profile %}
+          <div class="flex items-center gap-gutter-sm px-2">
+            <div class="w-9 h-9 rounded-full bg-dark-primary-container text-dark-on-primary-container flex items-center justify-center font-label text-label-md">
+              {{ user_profile.initials }}
+            </div>
+            <div class="flex flex-col min-w-0">
+              <span class="font-label text-label-md text-dark-on-surface truncate">{{ user_profile.display_name }}</span>
+              <span class="font-body text-body-sm text-dark-on-surface-variant truncate">
+                {{ user_profile.job_title|default:user_profile.get_role_display }}
+              </span>
+            </div>
+          </div>
+        {% endif %}
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="w-full flex items-center gap-gutter-sm px-3 py-2 rounded border border-dark-outline-variant text-dark-on-surface font-label text-label-md hover:bg-dark-error-container hover:text-dark-on-error-container hover:border-dark-error transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+            <span>Sign out</span>
+          </button>
+        </form>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="bg-dark-surface-container-lowest border-b border-dark-outline-variant px-page-margin py-gutter-md flex items-center justify-between gap-gutter-md">
+        <div>
+          <h1 class="font-headline text-headline-md text-dark-on-surface">{% block page_title %}WorkBalance{% endblock %}</h1>
+          <p class="font-body text-body-sm text-dark-on-surface-variant">{% block page_subtitle %}{% endblock %}</p>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          {% if user_profile %}
+            <span class="px-2.5 py-1 rounded-full bg-dark-surface-container text-dark-on-surface-variant font-label text-label-sm">
+              Role: {{ user_profile.get_role_display }}
+            </span>
+          {% endif %}
+          {% block header_actions %}{% endblock %}
+        </div>
+      </header>
+
+      <main class="p-page-margin max-w-[1200px] w-full flex flex-col gap-gutter-lg">
+        {% if messages %}
+          <div class="flex flex-col gap-gutter-sm" role="status" aria-live="polite">
+            {% for message in messages %}
+              <div class="rounded-md px-4 py-3 border flex items-center gap-gutter-sm {% if 'error' in message.tags %}bg-dark-error-container border-dark-error text-dark-on-error-container{% elif 'warning' in message.tags %}bg-dark-near-capacity-container border-dark-near-capacity text-dark-on-near-capacity-container{% else %}bg-dark-balanced-container border-dark-balanced text-dark-on-balanced-container{% endif %}">
+                <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">
+                  {% if 'error' in message.tags %}error{% elif 'warning' in message.tags %}warning{% else %}check_circle{% endif %}
+                </span>
+                <span class="font-label text-label-md">{{ message }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,240 @@
+{% extends "app_base.html" %}
+
+{% block title %}Manager Dashboard — WorkBalance{% endblock %}
+{% block page_title %}Manager Dashboard{% endblock %}
+{% block page_subtitle %}Rule-based workload balance and task allocation · {{ today|date:"M j, Y" }}{% endblock %}
+
+{% block header_actions %}
+  <a href="{% url 'create_task' %}" class="inline-flex items-center justify-center gap-gutter-sm px-4 py-2 rounded bg-dark-primary text-dark-on-primary font-label text-label-lg hover:bg-dark-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary transition-colors duration-state-change">
+    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add_task</span>
+    <span>Create task</span>
+  </a>
+{% endblock %}
+
+{% block content %}
+  <!-- KPI Summary Row -->
+  <section aria-label="Workload summary" class="grid grid-cols-1 md:grid-cols-4 gap-gutter-md items-stretch">
+    <article class="h-full bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-xs">
+      <span class="font-label text-label-md text-dark-on-surface-variant">Balanced team</span>
+      <div class="flex items-baseline justify-between">
+        <span class="font-headline text-headline-lg text-dark-on-surface tabular-nums">{{ band_counts.balanced }} / {{ total_employees }}</span>
+        <span class="px-2 py-0.5 rounded-full bg-dark-balanced-container text-dark-on-balanced-container font-label text-label-sm">
+          {{ thresholds.underutilized_max|add:1 }}–{{ thresholds.balanced_max }}%
+        </span>
+      </div>
+    </article>
+
+    <article class="h-full bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-xs">
+      <span class="font-label text-label-md text-dark-on-surface-variant">Underutilized</span>
+      <div class="flex items-baseline justify-between">
+        <span class="font-headline text-headline-lg text-dark-on-surface tabular-nums">{{ band_counts.underutilized }}</span>
+        <span class="px-2 py-0.5 rounded-full bg-dark-underutilized-container text-dark-on-underutilized-container font-label text-label-sm">
+          ≤ {{ thresholds.underutilized_max }}%
+        </span>
+      </div>
+    </article>
+
+    <article class="h-full bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-xs">
+      <span class="font-label text-label-md text-dark-on-surface-variant">Overloaded</span>
+      <div class="flex items-baseline justify-between">
+        <span class="font-headline text-headline-lg text-dark-error tabular-nums">{{ band_counts.overloaded }}</span>
+        <span class="px-2 py-0.5 rounded-full bg-dark-error-container text-dark-on-error-container font-label text-label-sm">
+          &gt; {{ thresholds.near_capacity_max }}%
+        </span>
+      </div>
+    </article>
+
+    <article class="h-full bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-xs">
+      <span class="font-label text-label-md text-dark-on-surface-variant">Unassigned queue</span>
+      <div class="flex items-baseline justify-between">
+        <span class="font-headline text-headline-lg text-dark-on-surface tabular-nums">{{ unassigned_tasks|length }}</span>
+        {% if unassigned_tasks %}
+          <span class="px-2 py-0.5 rounded-full bg-dark-near-capacity-container text-dark-on-near-capacity-container font-label text-label-sm">Needs review</span>
+        {% else %}
+          <span class="px-2 py-0.5 rounded-full bg-dark-balanced-container text-dark-on-balanced-container font-label text-label-sm">Clear</span>
+        {% endif %}
+      </div>
+    </article>
+  </section>
+
+  <!-- Recommendation Engine & Unassigned Queue -->
+  <section id="recommendations" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+    <div class="lg:col-span-7 bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+      {% if spotlight_task %}
+        <div class="flex items-start justify-between gap-gutter-md">
+          <div>
+            <h2 class="font-headline text-title-lg text-dark-on-surface">Recommendation engine: {{ spotlight_task.title }}</h2>
+            <p class="font-body text-body-sm text-dark-on-surface-variant">
+              Task: <span class="font-mono text-mono-md text-dark-on-surface">{{ spotlight_task.complexity }} / 5 pts</span>
+              {% if spotlight_task.required_skills.all %}
+                · Required skills:
+                {% for skill in spotlight_task.required_skills.all %}{{ skill.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+              {% endif %}
+              {% if spotlight_task.deadline %} · Due {{ spotlight_task.deadline|date:"M j" }}{% endif %}
+            </p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full {% if eligible_count %}bg-dark-balanced-container text-dark-on-balanced-container{% else %}bg-dark-near-capacity-container text-dark-on-near-capacity-container{% endif %} font-label text-label-sm shrink-0">
+            {{ eligible_count }} eligible
+          </span>
+        </div>
+
+        <div class="w-full overflow-x-auto border border-dark-outline-variant rounded">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-dark-surface-container-low border-b border-dark-outline-variant">
+              <tr>
+                <th scope="col" class="px-3 py-2.5 font-label text-label-md text-dark-on-surface-variant">Employee</th>
+                <th scope="col" class="px-3 py-2.5 font-label text-label-md text-dark-on-surface-variant">Skill match</th>
+                <th scope="col" class="px-3 py-2.5 font-label text-label-md text-dark-on-surface-variant">Projected load</th>
+                <th scope="col" class="px-3 py-2.5 font-label text-label-md text-dark-on-surface-variant">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-dark-outline-variant">
+              {% for rec in spotlight_recs %}
+                <tr class="{% if rec.is_eligible %}bg-dark-balanced-container/20{% endif %}">
+                  <td class="px-3 py-3">
+                    <div class="font-label text-label-md text-dark-on-surface">{{ rec.profile.display_name }}</div>
+                    <div class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums">
+                      {{ rec.active_points }} + {{ spotlight_task.complexity }} / {{ rec.capacity_pts }} pts
+                    </div>
+                  </td>
+                  <td class="px-3 py-3 font-mono text-mono-md tabular-nums {% if rec.skill_match_pct == 100 %}text-dark-balanced{% else %}text-dark-near-capacity{% endif %}">
+                    {{ rec.skill_match_pct }}%
+                  </td>
+                  <td class="px-3 py-3">
+                    {% if rec.is_skill_mismatch %}
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-dark-near-capacity-container text-dark-on-near-capacity-container font-label text-label-sm">
+                        Skill mismatch
+                      </span>
+                    {% elif rec.is_eligible %}
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-dark-balanced-container text-dark-on-balanced-container font-label text-label-sm tabular-nums">
+                        {{ rec.projected_pct }}% · Recommended
+                      </span>
+                    {% else %}
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-dark-error-container text-dark-on-error-container font-label text-label-sm tabular-nums">
+                        {{ rec.projected_pct }}% · Over capacity
+                      </span>
+                    {% endif %}
+                  </td>
+                  <td class="px-3 py-3">
+                    {% if rec.is_eligible %}
+                      <form method="post" action="{% url 'assign_queued_task' spotlight_task.id %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="assignee_id" value="{{ rec.profile.user.id }}">
+                        <button type="submit" class="px-3 py-1.5 rounded bg-dark-primary text-dark-on-primary font-label text-label-md hover:bg-dark-primary-container transition-colors duration-state-change">
+                          Assign
+                        </button>
+                      </form>
+                    {% elif not rec.is_skill_mismatch %}
+                      <form method="post" action="{% url 'assign_queued_task' spotlight_task.id %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="assignee_id" value="{{ rec.profile.user.id }}">
+                        <button type="submit" class="px-3 py-1.5 rounded border border-dark-error text-dark-error font-label text-label-md hover:bg-dark-error-container hover:text-dark-on-error-container transition-colors duration-state-change">
+                          Override
+                        </button>
+                      </form>
+                    {% else %}
+                      <span class="font-body text-body-sm text-dark-on-surface-variant">Ineligible</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="4" class="px-3 py-6 text-center font-body text-body-md text-dark-on-surface-variant">
+                    No active employees available to evaluate.
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="font-headline text-title-lg text-dark-on-surface">Recommendation engine</h2>
+            <p class="font-body text-body-sm text-dark-on-surface-variant">All tasks in your queue are assigned. Create a new task to rank eligible staff.</p>
+          </div>
+          <a href="{% url 'create_task' %}" class="px-3.5 py-2 rounded bg-dark-primary text-dark-on-primary font-label text-label-md hover:bg-dark-primary-container">
+            New task
+          </a>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Unassigned Queue & Fallback Controls -->
+    <article class="lg:col-span-5 bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+      <header class="flex items-start justify-between gap-gutter-sm">
+        <div>
+          <h2 class="font-headline text-title-lg text-dark-on-surface">Unassigned queue ({{ unassigned_tasks|length }})</h2>
+          <p class="font-body text-body-sm text-dark-on-surface-variant">Review queued tasks, adjust requirements, or force-assign</p>
+        </div>
+      </header>
+
+      {% if unassigned_tasks %}
+        <div class="flex flex-col gap-gutter-sm">
+          {% for qtask in unassigned_tasks %}
+            <div class="rounded border {% if spotlight_task and qtask.id == spotlight_task.id %}border-dark-primary bg-dark-surface-container-low{% else %}border-dark-outline-variant{% endif %} p-3 flex flex-col gap-2">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <a href="{% url 'manager_dashboard' %}?task={{ qtask.id }}" class="font-label text-label-md text-dark-on-surface hover:text-dark-primary">
+                    {{ qtask.title }}
+                  </a>
+                  <div class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums">
+                    {{ qtask.complexity }} / 5 pts · {{ qtask.get_priority_display }}
+                  </div>
+                </div>
+                <a href="{% url 'create_task' %}?task_id={{ qtask.id }}" class="px-2.5 py-1 rounded border border-dark-outline-variant text-dark-on-surface font-label text-label-sm hover:border-dark-primary">
+                  Edit
+                </a>
+              </div>
+              <form method="post" action="{% url 'assign_queued_task' qtask.id %}" class="flex items-center gap-gutter-xs pt-1">
+                {% csrf_token %}
+                <select name="assignee_id" aria-label="Manual override assignee for {{ qtask.title }}" class="flex-1 rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-2.5 py-1.5 font-body text-body-sm text-dark-on-surface">
+                  <option value="">Manual override assign…</option>
+                  {% for s in summaries %}
+                    <option value="{{ s.profile.user.id }}">{{ s.profile.display_name }} ({{ s.workload_pct }}%)</option>
+                  {% endfor %}
+                </select>
+                <button type="submit" class="px-2.5 py-1.5 rounded border border-dark-error text-dark-error font-label text-label-sm hover:bg-dark-error-container hover:text-dark-on-error-container">
+                  Assign
+                </button>
+              </form>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="rounded bg-dark-surface-container-low border border-dark-outline-variant p-4 font-body text-body-sm text-dark-on-surface-variant">
+          No tasks are waiting in the unassigned queue.
+        </div>
+      {% endif %}
+    </article>
+  </section>
+
+  <!-- Team Workload Snapshot -->
+  <section id="team-capacity" class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+    <div class="flex items-center justify-between">
+      <h2 class="font-headline text-title-lg text-dark-on-surface">Team capacity overview</h2>
+      <span class="font-body text-body-sm text-dark-on-surface-variant">Formula: (Active pts / Capacity pts) × 100</span>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+      {% for s in summaries %}
+        <div class="p-3 rounded border border-dark-outline-variant flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-label text-label-md text-dark-on-surface truncate">
+              {{ s.profile.display_name }}{% if s.profile.department %} · {{ s.profile.department.name }}{% endif %}
+            </span>
+            {% include "project_1/partials/band_badge.html" with band_key=s.band_key band_label=s.band_label pct=s.workload_pct %}
+          </div>
+          <div class="w-full h-2 rounded-full bg-dark-surface-container overflow-hidden">
+            <div class="h-full rounded-full {% if s.band_key == 'underutilized' %}bg-dark-underutilized{% elif s.band_key == 'balanced' %}bg-dark-balanced{% elif s.band_key == 'near_capacity' %}bg-dark-near-capacity{% else %}bg-dark-error{% endif %}"
+                 style="width: {% if s.workload_pct > 100 %}100{% else %}{{ s.workload_pct }}{% endif %}%;"></div>
+          </div>
+          <span class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums">
+            {{ s.active_points }} / {{ s.capacity_pts }} pts active
+          </span>
+        </div>
+      {% empty %}
+        <p class="font-body text-body-md text-dark-on-surface-variant">No active employees found.</p>
+      {% endfor %}
+    </div>
+  </section>
+{% endblock %}

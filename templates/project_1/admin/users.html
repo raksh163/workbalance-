@@ -1,0 +1,210 @@
+{% extends "app_base.html" %}
+
+{% block title %}User & Role Management — WorkBalance{% endblock %}
+{% block page_title %}User &amp; Role Management{% endblock %}
+{% block page_subtitle %}Create organization accounts and send password-setup invite links{% endblock %}
+
+{% block header_actions %}
+  <a href="#invite" class="inline-flex items-center justify-center gap-gutter-sm px-4 py-2 rounded bg-dark-primary text-dark-on-primary font-label text-label-lg hover:bg-dark-primary-container transition-colors duration-state-change">
+    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+    <span>Invite user</span>
+  </a>
+{% endblock %}
+
+{% block content %}
+  {% if generated_invite_url %}
+    <div class="rounded-md bg-dark-balanced-container border border-dark-balanced px-4 py-3 flex flex-col gap-1 text-dark-on-balanced-container">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">link</span>
+        <span class="font-label text-label-md">Invite activation link generated (valid 48h):</span>
+      </div>
+      <code class="font-mono text-mono-md break-all select-all">{{ generated_invite_url }}</code>
+    </div>
+  {% endif %}
+
+  <!-- Invite User Form -->
+  <section id="invite" class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+    <div>
+      <h2 class="font-headline text-title-lg text-dark-on-surface">Invite new organization member</h2>
+      <p class="font-body text-body-sm text-dark-on-surface-variant">Public sign-up is disabled; all accounts are Admin or Manager provisioned.</p>
+    </div>
+
+    <form method="post" class="grid grid-cols-1 md:grid-cols-6 gap-gutter-md items-end">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="invite_user">
+
+      <label class="md:col-span-2 flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-dark-on-surface">Full name</span>
+        <input type="text" name="full_name" required placeholder="Jordan Patel"
+               class="w-full rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-3 py-2 font-body text-body-md text-dark-on-surface focus:border-dark-primary">
+      </label>
+
+      <label class="md:col-span-2 flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-dark-on-surface">Work email</span>
+        <input type="email" name="email" required placeholder="jordan.patel@workbalance.io"
+               class="w-full rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-3 py-2 font-body text-body-md text-dark-on-surface focus:border-dark-primary">
+      </label>
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-dark-on-surface">Role</span>
+        <select name="role" class="w-full rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-3 py-2 font-body text-body-md text-dark-on-surface focus:border-dark-primary">
+          {% for value, label in role_choices %}
+            <option value="{{ value }}" {% if value == 'employee' %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-dark-on-surface">Department</span>
+        <select name="department" class="w-full rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-3 py-2 font-body text-body-md text-dark-on-surface focus:border-dark-primary">
+          <option value="">None</option>
+          {% for dept in departments %}
+            <option value="{{ dept.id }}">{{ dept.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="md:col-span-2 flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-dark-on-surface">Job title</span>
+        <input type="text" name="job_title" placeholder="Backend Engineer"
+               class="w-full rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-3 py-2 font-body text-body-md text-dark-on-surface focus:border-dark-primary">
+      </label>
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-dark-on-surface">Capacity (pts)</span>
+        <input type="number" name="capacity_pts" min="1" max="100" value="10"
+               class="w-full rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-3 py-2 font-mono text-mono-md text-dark-on-surface focus:border-dark-primary">
+      </label>
+
+      <div class="md:col-span-3 flex justify-end">
+        <button type="submit" class="inline-flex items-center justify-center gap-gutter-sm px-5 py-2 rounded bg-dark-primary text-dark-on-primary font-label text-label-lg hover:bg-dark-primary-container transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">send</span>
+          <span>Send invite link</span>
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- User Directory Table -->
+  <section class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+    <div class="flex items-center justify-between gap-gutter-md">
+      <h2 class="font-headline text-title-lg text-dark-on-surface">Organization accounts ({{ profiles|length }})</h2>
+    </div>
+
+    <div class="w-full overflow-x-auto border border-dark-outline-variant rounded">
+      <table class="w-full text-left border-collapse">
+        <thead class="bg-dark-surface-container-low border-b border-dark-outline-variant">
+          <tr>
+            <th scope="col" class="px-4 py-3 font-label text-label-md text-dark-on-surface-variant">Name &amp; email</th>
+            <th scope="col" class="px-4 py-3 font-label text-label-md text-dark-on-surface-variant">Role</th>
+            <th scope="col" class="px-4 py-3 font-label text-label-md text-dark-on-surface-variant">Department</th>
+            <th scope="col" class="px-4 py-3 font-label text-label-md text-dark-on-surface-variant">Capacity</th>
+            <th scope="col" class="px-4 py-3 font-label text-label-md text-dark-on-surface-variant">Account status</th>
+            <th scope="col" class="px-4 py-3 font-label text-label-md text-dark-on-surface-variant">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-dark-outline-variant">
+          {% for profile in profiles %}
+            <tr class="hover:bg-dark-surface-container-low transition-colors duration-state-change">
+              <td class="px-4 py-3">
+                <div class="font-label text-label-md text-dark-on-surface">{{ profile.display_name }}</div>
+                <div class="font-body text-body-sm text-dark-on-surface-variant">{{ profile.user.email|default:profile.user.username }}</div>
+              </td>
+              <td class="px-4 py-3" colspan="3">
+                <form method="post" class="flex flex-wrap items-center gap-gutter-sm">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="update_user">
+                  <input type="hidden" name="profile_id" value="{{ profile.id }}">
+
+                  <select name="role" aria-label="Role for {{ profile.display_name }}" class="rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-2.5 py-1 font-label text-label-md text-dark-on-surface">
+                    {% for value, label in role_choices %}
+                      <option value="{{ value }}" {% if profile.role == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+
+                  <select name="department" aria-label="Department for {{ profile.display_name }}" class="rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-2.5 py-1 font-body text-body-md text-dark-on-surface">
+                    <option value="">—</option>
+                    {% for dept in departments %}
+                      <option value="{{ dept.id }}" {% if profile.department_id == dept.id %}selected{% endif %}>{{ dept.name }}</option>
+                    {% endfor %}
+                  </select>
+
+                  <input type="number" name="capacity_pts" min="1" max="100" value="{{ profile.capacity_pts }}" aria-label="Capacity for {{ profile.display_name }}"
+                         class="w-20 rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-2.5 py-1 font-mono text-mono-md text-dark-on-surface tabular-nums">
+
+                  <button type="submit" class="px-2.5 py-1 rounded border border-dark-outline-variant text-dark-on-surface font-label text-label-sm hover:border-dark-primary hover:bg-dark-surface-container">
+                    Save
+                  </button>
+                </form>
+              </td>
+              <td class="px-4 py-3">
+                {% if profile.account_status == 'Active' %}
+                  <span class="px-2.5 py-0.5 rounded-full bg-dark-balanced-container text-dark-on-balanced-container font-label text-label-sm">Active</span>
+                {% else %}
+                  <span class="px-2.5 py-0.5 rounded-full bg-dark-near-capacity-container text-dark-on-near-capacity-container font-label text-label-sm">Invite sent</span>
+                {% endif %}
+              </td>
+              <td class="px-4 py-3">
+                {% if profile.account_status != 'Active' %}
+                  <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="resend_invite">
+                    <input type="hidden" name="profile_id" value="{{ profile.id }}">
+                    <button type="submit" class="px-2.5 py-1 rounded border border-dark-outline-variant text-dark-primary font-label text-label-sm hover:bg-dark-surface-container">
+                      New invite link
+                    </button>
+                  </form>
+                {% else %}
+                  <span class="font-body text-body-sm text-dark-on-surface-variant">—</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Workload Band Thresholds Summary & Editor -->
+  <section id="thresholds" class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+    <div class="flex items-center justify-between gap-gutter-md">
+      <div>
+        <h2 class="font-headline text-title-lg text-dark-on-surface">System workload thresholds</h2>
+        <p class="font-body text-body-sm text-dark-on-surface-variant">Upper percentage boundaries used across Manager and Employee dashboards</p>
+      </div>
+    </div>
+
+    <form method="post" class="grid grid-cols-1 md:grid-cols-4 gap-gutter-md items-end">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="update_thresholds">
+
+      <label class="p-3 rounded bg-dark-underutilized-container/50 border border-dark-outline-variant flex flex-col gap-1">
+        <span class="font-label text-label-md text-dark-on-underutilized-container">Underutilized max (%)</span>
+        <input type="number" name="underutilized_max" min="1" max="98" value="{{ thresholds.underutilized_max }}"
+               class="rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-2.5 py-1.5 font-mono text-mono-md text-dark-on-surface tabular-nums">
+      </label>
+
+      <label class="p-3 rounded bg-dark-balanced-container/50 border border-dark-outline-variant flex flex-col gap-1">
+        <span class="font-label text-label-md text-dark-on-balanced-container">Balanced max (%)</span>
+        <input type="number" name="balanced_max" min="2" max="99" value="{{ thresholds.balanced_max }}"
+               class="rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-2.5 py-1.5 font-mono text-mono-md text-dark-on-surface tabular-nums">
+      </label>
+
+      <label class="p-3 rounded bg-dark-near-capacity-container/50 border border-dark-outline-variant flex flex-col gap-1">
+        <span class="font-label text-label-md text-dark-on-near-capacity-container">Near capacity max (%)</span>
+        <input type="number" name="near_capacity_max" min="3" max="200" value="{{ thresholds.near_capacity_max }}"
+               class="rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-2.5 py-1.5 font-mono text-mono-md text-dark-on-surface tabular-nums">
+      </label>
+
+      <div class="p-3 rounded bg-dark-error-container/40 border border-dark-outline-variant flex flex-col justify-between gap-2">
+        <div>
+          <div class="font-label text-label-md text-dark-on-error-container">Overloaded</div>
+          <div class="font-mono text-mono-md text-dark-on-surface tabular-nums">&gt; {{ thresholds.near_capacity_max }}%</div>
+        </div>
+        <button type="submit" class="w-full px-3 py-1.5 rounded bg-dark-primary text-dark-on-primary font-label text-label-md hover:bg-dark-primary-container transition-colors duration-state-change">
+          Save thresholds
+        </button>
+      </div>
+    </form>
+  </section>
+{% endblock %}

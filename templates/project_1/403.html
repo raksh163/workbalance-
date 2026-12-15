@@ -1,0 +1,23 @@
+{% extends "app_base.html" %}
+
+{% block title %}Access Restricted — WorkBalance{% endblock %}
+{% block page_title %}Access Restricted{% endblock %}
+{% block page_subtitle %}This workspace view is limited by your account role{% endblock %}
+
+{% block content %}
+  <article class="bg-dark-surface-container-lowest border border-dark-error/60 rounded-md p-gutter-xl flex flex-col gap-gutter-md max-w-[600px]">
+    <div class="flex items-center gap-gutter-sm text-dark-error">
+      <span class="material-symbols-outlined text-[24px]" aria-hidden="true">lock</span>
+      <h2 class="font-headline text-title-lg text-dark-on-surface">403 · Permission required</h2>
+    </div>
+    <p class="font-body text-body-md text-dark-on-surface-variant text-pretty">
+      Your current role (<strong class="text-dark-on-surface">{{ user_profile.get_role_display }}</strong>) does not have permission to open this page.
+    </p>
+    <div class="pt-gutter-xs">
+      <a href="{% url 'dashboard' %}" class="inline-flex items-center gap-gutter-sm px-4 py-2 rounded bg-dark-primary text-dark-on-primary font-label text-label-lg hover:bg-dark-primary-container transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+        <span>Return to my dashboard</span>
+      </a>
+    </div>
+  </article>
+{% endblock %}

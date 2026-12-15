@@ -1,0 +1,25 @@
+{% extends "auth_base.html" %}
+
+{% block title %}Signed out — WorkBalance{% endblock %}
+
+{% block content %}
+  <article class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-xl flex flex-col items-center text-center gap-gutter-md">
+    <div class="w-12 h-12 rounded-full bg-dark-balanced-container text-dark-on-balanced-container flex items-center justify-center">
+      <span class="material-symbols-outlined text-[24px]" aria-hidden="true">check_circle</span>
+    </div>
+
+    <header class="flex flex-col gap-gutter-xs">
+      <h1 class="font-headline text-headline-lg text-dark-on-surface text-balance">You are signed out</h1>
+      <p class="font-body text-body-md text-dark-on-surface-variant text-pretty">
+        Your WorkBalance session has ended safely. Any task updates and workload calculations were saved.
+      </p>
+    </header>
+
+    <div class="w-full pt-gutter-sm flex flex-col gap-gutter-sm">
+      <a href="{% url 'login' %}" class="w-full inline-flex items-center justify-center gap-gutter-sm px-4 py-2.5 rounded bg-dark-primary text-dark-on-primary font-label text-label-lg hover:bg-dark-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change">
+        <span>Sign back in</span>
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+      </a>
+    </div>
+  </article>
+{% endblock %}

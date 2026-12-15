@@ -1,0 +1,207 @@
+{% extends "app_base.html" %}
+
+{% block title %}Create Task & Recommendations — WorkBalance{% endblock %}
+{% block page_title %}Create Task &amp; Recommendations{% endblock %}
+{% block page_subtitle %}Define complexity (1–5 pts) and required skills to rank eligible team members{% endblock %}
+
+{% block content %}
+  <form method="post" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+    {% csrf_token %}
+    {% if task_obj %}
+      <input type="hidden" name="task_id" value="{{ task_obj.id }}">
+    {% endif %}
+
+    <!-- Left: Task Definition Form -->
+    <section class="lg:col-span-5 bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-title-lg text-dark-on-surface">
+          {% if task_obj %}Edit queued task{% else %}Task specification{% endif %}
+        </h2>
+        {% if task_obj %}
+          <a href="{% url 'create_task' %}" class="font-label text-label-sm text-dark-primary hover:underline">Start fresh</a>
+        {% endif %}
+      </div>
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-dark-on-surface">Task title</span>
+        <input type="text" name="title" required value="{{ form_title }}" placeholder="PostgreSQL Read Replica Failover"
+               class="w-full rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-3 py-2 font-body text-body-md text-dark-on-surface focus:border-dark-primary focus:ring-2 focus:ring-dark-primary/20">
+      </label>
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-dark-on-surface">Description (optional)</span>
+        <textarea name="description" rows="2" placeholder="Context and acceptance criteria for the assignee"
+                  class="w-full rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-3 py-2 font-body text-body-md text-dark-on-surface focus:border-dark-primary">{{ form_description }}</textarea>
+      </label>
+
+      <div class="grid grid-cols-2 gap-gutter-md">
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-dark-on-surface">Complexity (1–5 pts)</span>
+          <select name="complexity" class="w-full rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-3 py-2 font-mono text-mono-md text-dark-on-surface focus:border-dark-primary">
+            <option value="1" {% if form_complexity == 1 %}selected{% endif %}>1 pt — Trivial</option>
+            <option value="2" {% if form_complexity == 2 %}selected{% endif %}>2 pts — Low</option>
+            <option value="3" {% if form_complexity == 3 %}selected{% endif %}>3 pts — Moderate</option>
+            <option value="4" {% if form_complexity == 4 %}selected{% endif %}>4 pts — High</option>
+            <option value="5" {% if form_complexity == 5 %}selected{% endif %}>5 pts — Critical</option>
+          </select>
+        </label>
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-dark-on-surface">Priority</span>
+          <select name="priority" class="w-full rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-3 py-2 font-body text-body-md text-dark-on-surface focus:border-dark-primary">
+            {% for value, label in priority_choices %}
+              <option value="{{ value }}" {% if form_priority == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
+
+      <label class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-dark-on-surface">Deadline</span>
+        <input type="date" name="deadline" value="{{ form_deadline }}"
+               class="w-full rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-3 py-2 font-body text-body-md text-dark-on-surface focus:border-dark-primary">
+      </label>
+
+      <div class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-dark-on-surface">Required skills (100% match needed)</span>
+        <div class="flex flex-wrap gap-gutter-xs">
+          {% for skill in all_skills %}
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-dark-outline-variant bg-dark-surface-container-low cursor-pointer">
+              <input type="checkbox" name="required_skills" value="{{ skill.id }}" {% if skill.id in selected_skill_ids %}checked{% endif %}
+                     class="rounded text-dark-primary bg-dark-surface border-dark-outline-variant">
+              <span class="font-label text-label-sm text-dark-on-surface">{{ skill.name }}</span>
+            </label>
+          {% empty %}
+            <span class="font-body text-body-sm text-dark-on-surface-variant">No canonical skills defined yet.</span>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-gutter-sm pt-1">
+        <button type="submit" name="action" value="preview" class="w-full inline-flex items-center justify-center gap-gutter-sm px-4 py-2.5 rounded bg-dark-primary text-dark-on-primary font-label text-label-lg hover:bg-dark-primary-container transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">auto_awesome</span>
+          <span>Run recommendation engine</span>
+        </button>
+        <button type="submit" name="action" value="save_queue" class="w-full inline-flex items-center justify-center gap-gutter-sm px-4 py-2 rounded border border-dark-outline-variant text-dark-on-surface font-label text-label-md hover:bg-dark-surface-container-low transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">queue</span>
+          <span>Save to Unassigned Queue</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Right: Ranked Recommendations & Fallback -->
+    <section class="lg:col-span-7 flex flex-col gap-gutter-md">
+      <div class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="font-headline text-title-lg text-dark-on-surface">Ranked candidates</h2>
+            <p class="font-body text-body-sm text-dark-on-surface-variant">Sorted by 100% skill match, remaining capacity, and lowest projected load</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full {% if eligible_count %}bg-dark-balanced-container text-dark-on-balanced-container{% else %}bg-dark-near-capacity-container text-dark-on-near-capacity-container{% endif %} font-label text-label-sm">
+            {{ eligible_count }} eligible
+          </span>
+        </div>
+
+        <div class="w-full overflow-x-auto border border-dark-outline-variant rounded">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-dark-surface-container-low border-b border-dark-outline-variant">
+              <tr>
+                <th scope="col" class="px-3 py-2.5 font-label text-label-md text-dark-on-surface-variant">Employee</th>
+                <th scope="col" class="px-3 py-2.5 font-label text-label-md text-dark-on-surface-variant">Active</th>
+                <th scope="col" class="px-3 py-2.5 font-label text-label-md text-dark-on-surface-variant">Skill match</th>
+                <th scope="col" class="px-3 py-2.5 font-label text-label-md text-dark-on-surface-variant">Projected</th>
+                <th scope="col" class="px-3 py-2.5 font-label text-label-md text-dark-on-surface-variant">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-dark-outline-variant">
+              {% for rec in recommendations %}
+                <tr class="{% if rec.is_eligible %}bg-dark-balanced-container/20{% endif %}">
+                  <td class="px-3 py-3 font-label text-label-md text-dark-on-surface">{{ rec.profile.display_name }}</td>
+                  <td class="px-3 py-3 font-mono text-mono-md text-dark-on-surface-variant tabular-nums">{{ rec.active_points }} / {{ rec.capacity_pts }} pts</td>
+                  <td class="px-3 py-3 font-mono text-mono-md text-dark-balanced tabular-nums">{{ rec.skill_match_pct }}%</td>
+                  <td class="px-3 py-3">
+                    {% if rec.is_eligible %}
+                      <span class="px-2.5 py-0.5 rounded-full bg-dark-balanced-container text-dark-on-balanced-container font-label text-label-sm tabular-nums">
+                        {{ rec.projected_pct }}% · Recommended
+                      </span>
+                    {% else %}
+                      <span class="px-2.5 py-0.5 rounded-full bg-dark-error-container text-dark-on-error-container font-label text-label-sm tabular-nums">
+                        {{ rec.projected_pct }}% · Over capacity
+                      </span>
+                    {% endif %}
+                  </td>
+                  <td class="px-3 py-3">
+                    {% if rec.is_eligible %}
+                      <button type="submit" name="action" value="assign_candidate" onclick="this.form.assignee_id.value='{{ rec.profile.user.id }}'"
+                              class="px-3 py-1.5 rounded bg-dark-primary text-dark-on-primary font-label text-label-md hover:bg-dark-primary-container">
+                        Confirm
+                      </button>
+                    {% else %}
+                      <button type="submit" name="action" value="assign_candidate" onclick="this.form.assignee_id.value='{{ rec.profile.user.id }}'"
+                              class="px-3 py-1.5 rounded border border-dark-error text-dark-error font-label text-label-md hover:bg-dark-error-container hover:text-dark-on-error-container">
+                        Override
+                      </button>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% empty %}
+                <tr>
+                  <td colspan="5" class="px-3 py-6 text-center font-body text-body-md text-dark-on-surface-variant">
+                    No employee meets 100% of the selected required skills.
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <input type="hidden" name="assignee_id" value="">
+      </div>
+
+      <div class="rounded-md bg-dark-near-capacity-container/40 border border-dark-near-capacity p-gutter-md flex items-start gap-gutter-sm">
+        <span class="material-symbols-outlined text-[20px] text-dark-near-capacity shrink-0 mt-0.5" aria-hidden="true">info</span>
+        <p class="font-body text-body-sm text-dark-on-surface">
+          If no candidate qualifies, save this task to the <strong>Unassigned Queue</strong>, adjust required skills or complexity, or force-assign with an overload warning.
+        </p>
+      </div>
+    </section>
+  </form>
+
+  <!-- Unassigned Queue -->
+  <section class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+    <h2 class="font-headline text-title-lg text-dark-on-surface">Unassigned queue ({{ unassigned_queue|length }})</h2>
+    <div class="w-full overflow-x-auto border border-dark-outline-variant rounded">
+      <table class="w-full text-left border-collapse">
+        <thead class="bg-dark-surface-container-low border-b border-dark-outline-variant">
+          <tr>
+            <th scope="col" class="px-4 py-2.5 font-label text-label-md text-dark-on-surface-variant">Task</th>
+            <th scope="col" class="px-4 py-2.5 font-label text-label-md text-dark-on-surface-variant">Complexity</th>
+            <th scope="col" class="px-4 py-2.5 font-label text-label-md text-dark-on-surface-variant">Priority</th>
+            <th scope="col" class="px-4 py-2.5 font-label text-label-md text-dark-on-surface-variant">Skills</th>
+            <th scope="col" class="px-4 py-2.5 font-label text-label-md text-dark-on-surface-variant">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-dark-outline-variant">
+          {% for q in unassigned_queue %}
+            <tr>
+              <td class="px-4 py-3 font-label text-label-md text-dark-on-surface">{{ q.title }}</td>
+              <td class="px-4 py-3 font-mono text-mono-md text-dark-on-surface tabular-nums">{{ q.complexity }} / 5 pts</td>
+              <td class="px-4 py-3 font-body text-body-md text-dark-on-surface-variant">{{ q.get_priority_display }}</td>
+              <td class="px-4 py-3 font-body text-body-sm text-dark-on-surface-variant">
+                {% for skill in q.required_skills.all %}{{ skill.name }}{% if not forloop.last %}, {% endif %}{% empty %}Any{% endfor %}
+              </td>
+              <td class="px-4 py-3">
+                <a href="{% url 'create_task' %}?task_id={{ q.id }}" class="px-3 py-1 rounded border border-dark-outline-variant text-dark-primary font-label text-label-sm hover:border-dark-primary">
+                  Evaluate
+                </a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="5" class="px-4 py-6 text-center font-body text-body-md text-dark-on-surface-variant">Unassigned queue is empty.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

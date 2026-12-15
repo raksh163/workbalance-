@@ -1,0 +1,114 @@
+{% extends "app_base.html" %}
+
+{% block title %}Admin Overview — WorkBalance{% endblock %}
+{% block page_title %}Admin Overview{% endblock %}
+{% block page_subtitle %}Organization provisioning, role governance, and system-wide workload rules{% endblock %}
+
+{% block header_actions %}
+  <a href="{% url 'admin_users' %}#invite" class="inline-flex items-center justify-center gap-gutter-sm px-4 py-2 rounded bg-dark-primary text-dark-on-primary font-label text-label-lg hover:bg-dark-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary transition-colors duration-state-change">
+    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+    <span>Invite user</span>
+  </a>
+{% endblock %}
+
+{% block content %}
+  <!-- Organization Summary KPIs -->
+  <section aria-label="Organization summary" class="grid grid-cols-1 md:grid-cols-4 gap-gutter-md items-stretch">
+    <article class="h-full bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-xs">
+      <span class="font-label text-label-md text-dark-on-surface-variant">Total accounts</span>
+      <div class="flex items-baseline justify-between">
+        <span class="font-headline text-headline-lg text-dark-on-surface tabular-nums">{{ total_accounts }}</span>
+        <span class="px-2 py-0.5 rounded-full bg-dark-balanced-container text-dark-on-balanced-container font-label text-label-sm">Provisioned</span>
+      </div>
+    </article>
+
+    <article class="h-full bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-xs">
+      <span class="font-label text-label-md text-dark-on-surface-variant">Pending invites</span>
+      <div class="flex items-baseline justify-between">
+        <span class="font-headline text-headline-lg text-dark-on-surface tabular-nums">{{ pending_invites }}</span>
+        <span class="px-2 py-0.5 rounded-full bg-dark-near-capacity-container text-dark-on-near-capacity-container font-label text-label-sm">Awaiting setup</span>
+      </div>
+    </article>
+
+    <article class="h-full bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-xs">
+      <span class="font-label text-label-md text-dark-on-surface-variant">Departments</span>
+      <div class="flex items-baseline justify-between">
+        <span class="font-headline text-headline-lg text-dark-on-surface tabular-nums">{{ departments_count }}</span>
+        <span class="px-2 py-0.5 rounded-full bg-dark-surface-container text-dark-on-surface-variant font-label text-label-sm">Configured</span>
+      </div>
+    </article>
+
+    <article class="h-full bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-xs">
+      <span class="font-label text-label-md text-dark-on-surface-variant">Canonical skills</span>
+      <div class="flex items-baseline justify-between">
+        <span class="font-headline text-headline-lg text-dark-on-surface tabular-nums">{{ skills_count }}</span>
+        <span class="px-2 py-0.5 rounded-full bg-dark-secondary-container text-dark-on-secondary-container font-label text-label-sm">Standardized</span>
+      </div>
+    </article>
+  </section>
+
+  <!-- Governance & Recent Provisioning -->
+  <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+    <div class="lg:col-span-7 bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-title-lg text-dark-on-surface">Recent account activity</h2>
+        <a href="{% url 'admin_users' %}" class="font-label text-label-md text-dark-primary hover:underline">Open directory</a>
+      </div>
+      <div class="w-full overflow-x-auto border border-dark-outline-variant rounded">
+        <table class="w-full text-left border-collapse">
+          <thead class="bg-dark-surface-container-low border-b border-dark-outline-variant">
+            <tr>
+              <th scope="col" class="px-4 py-2.5 font-label text-label-md text-dark-on-surface-variant">User</th>
+              <th scope="col" class="px-4 py-2.5 font-label text-label-md text-dark-on-surface-variant">Role</th>
+              <th scope="col" class="px-4 py-2.5 font-label text-label-md text-dark-on-surface-variant">Status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-dark-outline-variant">
+            {% for profile in recent_profiles %}
+              <tr>
+                <td class="px-4 py-3 font-label text-label-md text-dark-on-surface">{{ profile.display_name }}</td>
+                <td class="px-4 py-3 font-body text-body-md text-dark-on-surface-variant">
+                  {{ profile.get_role_display }}{% if profile.department %} · {{ profile.department.name }}{% endif %}
+                </td>
+                <td class="px-4 py-3">
+                  {% if profile.account_status == 'Active' %}
+                    <span class="px-2.5 py-0.5 rounded-full bg-dark-balanced-container text-dark-on-balanced-container font-label text-label-sm">Active</span>
+                  {% else %}
+                    <span class="px-2.5 py-0.5 rounded-full bg-dark-near-capacity-container text-dark-on-near-capacity-container font-label text-label-sm">Invite sent</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="3" class="px-4 py-6 text-center font-body text-body-md text-dark-on-surface-variant">No accounts provisioned yet.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <article class="lg:col-span-5 bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+      <div>
+        <h2 class="font-headline text-title-lg text-dark-on-surface">Governance quick links</h2>
+        <p class="font-body text-body-sm text-dark-on-surface-variant">System-wide settings that apply to all Managers and Employees</p>
+      </div>
+      <div class="flex flex-col gap-gutter-sm">
+        <a href="{% url 'admin_users' %}" class="flex items-center justify-between px-3.5 py-3 rounded border border-dark-outline-variant hover:bg-dark-surface-container-low transition-colors duration-state-change">
+          <span class="font-label text-label-md text-dark-on-surface">Provision users &amp; send invite links</span>
+          <span class="material-symbols-outlined text-[18px] text-dark-on-surface-variant" aria-hidden="true">arrow_forward</span>
+        </a>
+        <a href="{% url 'admin_departments_skills' %}" class="flex items-center justify-between px-3.5 py-3 rounded border border-dark-outline-variant hover:bg-dark-surface-container-low transition-colors duration-state-change">
+          <span class="font-label text-label-md text-dark-on-surface">Maintain departments &amp; skill tags</span>
+          <span class="material-symbols-outlined text-[18px] text-dark-on-surface-variant" aria-hidden="true">arrow_forward</span>
+        </a>
+        <a href="{% url 'admin_users' %}#thresholds" class="flex items-center justify-between px-3.5 py-3 rounded border border-dark-outline-variant hover:bg-dark-surface-container-low transition-colors duration-state-change">
+          <span class="font-label text-label-md text-dark-on-surface">
+            Review workload band thresholds (≤ {{ thresholds.underutilized_max }}% to &gt; {{ thresholds.near_capacity_max }}%)
+          </span>
+          <span class="material-symbols-outlined text-[18px] text-dark-on-surface-variant" aria-hidden="true">arrow_forward</span>
+        </a>
+      </div>
+    </article>
+  </section>
+{% endblock %}

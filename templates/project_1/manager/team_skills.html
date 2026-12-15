@@ -1,0 +1,195 @@
+{% extends "app_base.html" %}
+
+{% block title %}Team & Skills Management — WorkBalance{% endblock %}
+{% block page_title %}Team &amp; Skills Management{% endblock %}
+{% block page_subtitle %}Maintain employee capacity points, departments, and verified skill tags{% endblock %}
+
+{% block header_actions %}
+  <a href="#register-employee" class="inline-flex items-center gap-gutter-sm px-4 py-2 rounded bg-dark-primary text-dark-on-primary font-label text-label-lg hover:bg-dark-primary-container transition-colors duration-state-change">
+    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+    <span>Register employee</span>
+  </a>
+{% endblock %}
+
+{% block content %}
+  {% if generated_invite_url %}
+    <div class="rounded-md bg-dark-balanced-container border border-dark-balanced px-4 py-3 flex flex-col gap-1 text-dark-on-balanced-container">
+      <span class="font-label text-label-md">Employee invite link generated (valid 48h):</span>
+      <code class="font-mono text-mono-md break-all select-all">{{ generated_invite_url }}</code>
+    </div>
+  {% endif %}
+
+  {% if edit_profile %}
+    <section class="bg-dark-surface-container-lowest border border-dark-primary rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-title-lg text-dark-on-surface">Edit {{ edit_profile.display_name }}</h2>
+        <a href="{% url 'team_skills' %}" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface">Cancel</a>
+      </div>
+
+      <form method="post" class="flex flex-col gap-gutter-md">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="update_employee">
+        <input type="hidden" name="profile_id" value="{{ edit_profile.id }}">
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-dark-on-surface">Department</span>
+            <select name="department" class="rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-3 py-2 font-body text-body-md text-dark-on-surface">
+              <option value="">None</option>
+              {% for dept in departments %}
+                <option value="{{ dept.id }}" {% if edit_profile.department_id == dept.id %}selected{% endif %}>{{ dept.name }}</option>
+              {% endfor %}
+            </select>
+          </label>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-dark-on-surface">Job title</span>
+            <input type="text" name="job_title" value="{{ edit_profile.job_title }}"
+                   class="rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-3 py-2 font-body text-body-md text-dark-on-surface">
+          </label>
+
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-dark-on-surface">Capacity (pts)</span>
+            <input type="number" name="capacity_pts" min="1" max="100" value="{{ edit_profile.capacity_pts }}"
+                   class="rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-3 py-2 font-mono text-mono-md text-dark-on-surface">
+          </label>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-dark-on-surface">Verified skills</span>
+          <div class="flex flex-wrap gap-gutter-sm">
+            {% for skill in all_skills %}
+              <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-dark-outline-variant bg-dark-surface-container-low cursor-pointer">
+                <input type="checkbox" name="skills" value="{{ skill.id }}" {% if skill.id in edit_skill_ids %}checked{% endif %}
+                       class="rounded text-dark-primary bg-dark-surface border-dark-outline-variant focus:ring-dark-primary">
+                <span class="font-label text-label-sm text-dark-on-surface">{{ skill.name }}</span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="flex justify-end">
+          <button type="submit" class="px-5 py-2 rounded bg-dark-primary text-dark-on-primary font-label text-label-lg hover:bg-dark-primary-container">
+            Save changes
+          </button>
+        </div>
+      </form>
+    </section>
+  {% endif %}
+
+  <!-- Team Table -->
+  <section class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+    <div class="w-full overflow-x-auto border border-dark-outline-variant rounded">
+      <table class="w-full text-left border-collapse">
+        <thead class="bg-dark-surface-container-low border-b border-dark-outline-variant">
+          <tr>
+            <th scope="col" class="px-4 py-3 font-label text-label-md text-dark-on-surface-variant">Employee</th>
+            <th scope="col" class="px-4 py-3 font-label text-label-md text-dark-on-surface-variant">Department</th>
+            <th scope="col" class="px-4 py-3 font-label text-label-md text-dark-on-surface-variant">Skills</th>
+            <th scope="col" class="px-4 py-3 font-label text-label-md text-dark-on-surface-variant">Capacity</th>
+            <th scope="col" class="px-4 py-3 font-label text-label-md text-dark-on-surface-variant">Current load</th>
+            <th scope="col" class="px-4 py-3 font-label text-label-md text-dark-on-surface-variant">Edit</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-dark-outline-variant">
+          {% for s in summaries %}
+            <tr>
+              <td class="px-4 py-3">
+                <div class="font-label text-label-md text-dark-on-surface">{{ s.profile.display_name }}</div>
+                <div class="font-body text-body-sm text-dark-on-surface-variant">{{ s.profile.job_title|default:"Employee" }}</div>
+              </td>
+              <td class="px-4 py-3 font-body text-body-md text-dark-on-surface-variant">
+                {{ s.profile.department.name|default:"—" }}
+              </td>
+              <td class="px-4 py-3">
+                <div class="flex flex-wrap gap-1">
+                  {% for skill in s.profile.skills.all %}
+                    <span class="px-2 py-0.5 rounded-full bg-dark-surface-container text-dark-on-surface font-label text-label-sm">{{ skill.name }}</span>
+                  {% empty %}
+                    <span class="font-body text-body-sm text-dark-on-surface-variant">No skills assigned</span>
+                  {% endfor %}
+                </div>
+              </td>
+              <td class="px-4 py-3 font-mono text-mono-md text-dark-on-surface tabular-nums">{{ s.capacity_pts }} pts</td>
+              <td class="px-4 py-3">
+                {% include "project_1/partials/band_badge.html" with band_key=s.band_key band_label=s.band_label pct=s.workload_pct %}
+              </td>
+              <td class="px-4 py-3">
+                <a href="{% url 'team_skills' %}?edit={{ s.profile.id }}" class="inline-flex px-3 py-1.5 rounded border border-dark-outline-variant text-dark-on-surface font-label text-label-md hover:bg-dark-surface-container-low">
+                  Edit
+                </a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="6" class="px-4 py-6 text-center font-body text-body-md text-dark-on-surface-variant">No active employees found.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Register New Employee -->
+  <section id="register-employee" class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+    <div>
+      <h2 class="font-headline text-title-lg text-dark-on-surface">Register new employee</h2>
+      <p class="font-body text-body-sm text-dark-on-surface-variant">Sends a password-setup invite link so the employee can activate their account.</p>
+    </div>
+
+    <form method="post" class="flex flex-col gap-gutter-md">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="register_employee">
+
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-gutter-md">
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-dark-on-surface">Full name</span>
+          <input type="text" name="full_name" required placeholder="Priya Nair"
+                 class="rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-3 py-2 font-body text-body-md text-dark-on-surface">
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-dark-on-surface">Work email</span>
+          <input type="email" name="email" required placeholder="priya.nair@workbalance.io"
+                 class="rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-3 py-2 font-body text-body-md text-dark-on-surface">
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-dark-on-surface">Department</span>
+          <select name="department" class="rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-3 py-2 font-body text-body-md text-dark-on-surface">
+            <option value="">None</option>
+            {% for dept in departments %}
+              <option value="{{ dept.id }}">{{ dept.name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-dark-on-surface">Job title</span>
+          <input type="text" name="job_title" placeholder="QA Engineer"
+                 class="rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-3 py-2 font-body text-body-md text-dark-on-surface">
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-dark-on-surface">Capacity (pts)</span>
+          <input type="number" name="capacity_pts" min="1" max="100" value="10"
+                 class="rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-3 py-2 font-mono text-mono-md text-dark-on-surface">
+        </label>
+      </div>
+
+      {% if all_skills %}
+        <div class="flex flex-wrap gap-gutter-sm">
+          {% for skill in all_skills %}
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-dark-outline-variant bg-dark-surface-container-low cursor-pointer">
+              <input type="checkbox" name="skills" value="{{ skill.id }}" class="rounded text-dark-primary bg-dark-surface border-dark-outline-variant">
+              <span class="font-label text-label-sm text-dark-on-surface">{{ skill.name }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <div class="flex justify-end">
+        <button type="submit" class="inline-flex items-center gap-gutter-sm px-5 py-2 rounded bg-dark-primary text-dark-on-primary font-label text-label-lg hover:bg-dark-primary-container">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">send</span>
+          <span>Create &amp; send invite</span>
+        </button>
+      </div>
+    </form>
+  </section>
+{% endblock %}

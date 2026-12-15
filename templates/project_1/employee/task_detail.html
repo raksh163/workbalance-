@@ -1,0 +1,83 @@
+{% extends "app_base.html" %}
+
+{% block title %}{{ task.title }} — WorkBalance{% endblock %}
+{% block page_title %}{{ task.title }}{% endblock %}
+{% block page_subtitle %}
+  {% if task.created_by %}Assigned by {{ task.created_by.profile.display_name }}{% else %}Assigned task{% endif %}
+  {% if task.deadline %} · Due {{ task.deadline|date:"M j, Y" }}{% endif %}
+{% endblock %}
+
+{% block header_actions %}
+  <a href="{% url 'employee_dashboard' %}" class="inline-flex items-center gap-gutter-xs px-3 py-1.5 rounded border border-dark-outline-variant text-dark-on-surface font-label text-label-md hover:bg-dark-surface-container-low">
+    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+    <span>Back to dashboard</span>
+  </a>
+{% endblock %}
+
+{% block content %}
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+    <section class="lg:col-span-8 bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <h2 class="font-headline text-title-lg text-dark-on-surface">Task brief &amp; progress</h2>
+        {% if task.priority == 'high' %}
+          <span class="px-2.5 py-1 rounded-full bg-dark-error-container text-dark-on-error-container font-label text-label-sm">High priority</span>
+        {% elif task.priority == 'medium' %}
+          <span class="px-2.5 py-1 rounded-full bg-dark-near-capacity-container text-dark-on-near-capacity-container font-label text-label-sm">Medium priority</span>
+        {% else %}
+          <span class="px-2.5 py-1 rounded-full bg-dark-surface-container text-dark-on-surface-variant font-label text-label-sm">Low priority</span>
+        {% endif %}
+      </div>
+
+      <p class="font-body text-body-md text-dark-on-surface-variant text-pretty">
+        {% if task.description %}{{ task.description }}{% else %}Completing this task frees {{ task.complexity }} complexity points from your active workload.{% endif %}
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md pt-3 border-t border-dark-outline-variant">
+        <div>
+          <div class="font-label text-label-sm text-dark-on-surface-variant">Complexity</div>
+          <div class="font-mono text-mono-md text-dark-on-surface tabular-nums">{{ task.complexity }} / 5 pts</div>
+        </div>
+        <div>
+          <div class="font-label text-label-sm text-dark-on-surface-variant">Required skills</div>
+          <div class="font-label text-label-md text-dark-on-surface">
+            {% for skill in task.required_skills.all %}{{ skill.name }}{% if not forloop.last %}, {% endif %}{% empty %}General{% endfor %}
+          </div>
+        </div>
+        <div>
+          <div class="font-label text-label-sm text-dark-on-surface-variant">Current status</div>
+          <form method="post" action="{% url 'update_task_status' task.id %}" class="mt-1 flex items-center gap-gutter-xs">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'employee_task_detail' task.id %}">
+            <select name="status" aria-label="Task status" class="rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-2.5 py-1.5 font-label text-label-md text-dark-on-surface">
+              {% for value, label in status_choices %}
+                <option value="{{ value }}" {% if task.status == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="px-3 py-1.5 rounded bg-dark-primary text-dark-on-primary font-label text-label-md hover:bg-dark-primary-container">
+              Save
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <aside id="profile" class="lg:col-span-4 bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+      <h2 class="font-headline text-title-lg text-dark-on-surface">My profile &amp; capacity</h2>
+      <div class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-md text-dark-on-surface">
+          {{ profile.display_name }}{% if profile.department %} · {{ profile.department.name }}{% endif %}
+        </span>
+        <span class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums">
+          {{ active_points }} / {{ capacity_pts }} pts ({{ workload_pct }}% · {{ band_label }})
+        </span>
+      </div>
+      <div class="flex flex-wrap gap-gutter-xs">
+        {% for skill in profile.skills.all %}
+          <span class="px-2.5 py-1 rounded-full bg-dark-surface-container-low border border-dark-outline-variant font-label text-label-sm">{{ skill.name }}</span>
+        {% empty %}
+          <span class="font-body text-body-sm text-dark-on-surface-variant">No verified skills listed.</span>
+        {% endfor %}
+      </div>
+    </aside>
+  </div>
+{% endblock %}

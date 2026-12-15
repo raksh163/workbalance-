@@ -1,0 +1,82 @@
+{% extends "app_base.html" %}
+
+{% block title %}Departments & Skills — WorkBalance{% endblock %}
+{% block page_title %}Departments &amp; Skill Taxonomy{% endblock %}
+{% block page_subtitle %}Standardized departments and skill tags used by the recommendation engine{% endblock %}
+
+{% block content %}
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-start">
+    <!-- Departments -->
+    <section class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+      <h2 class="font-headline text-title-lg text-dark-on-surface">Departments ({{ departments|length }})</h2>
+
+      <form method="post" class="flex gap-gutter-sm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_department">
+        <input type="text" name="name" required placeholder="Add department (e.g. Platform)"
+               class="flex-1 rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-3 py-2 font-body text-body-md text-dark-on-surface focus:border-dark-primary">
+        <button type="submit" class="px-4 py-2 rounded bg-dark-primary text-dark-on-primary font-label text-label-md hover:bg-dark-primary-container transition-colors duration-state-change">
+          Add department
+        </button>
+      </form>
+
+      <div class="divide-y divide-dark-outline-variant border border-dark-outline-variant rounded">
+        {% for dept in departments %}
+          <div class="px-4 py-3 flex items-center justify-between gap-gutter-sm">
+            <div>
+              <span class="font-label text-label-md text-dark-on-surface">{{ dept.name }}</span>
+              <span class="ml-2 font-mono text-mono-md text-dark-on-surface-variant tabular-nums">{{ dept.member_count }} staff</span>
+            </div>
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="delete_department">
+              <input type="hidden" name="department_id" value="{{ dept.id }}">
+              <button type="submit" class="px-2.5 py-1 rounded border border-dark-outline-variant text-dark-error font-label text-label-sm hover:bg-dark-error-container hover:text-dark-on-error-container transition-colors duration-state-change">
+                Remove
+              </button>
+            </form>
+          </div>
+        {% empty %}
+          <div class="px-4 py-6 text-center font-body text-body-md text-dark-on-surface-variant">No departments added yet.</div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- Canonical Skill Tags -->
+    <section class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+      <div>
+        <h2 class="font-headline text-title-lg text-dark-on-surface">Canonical skill tags ({{ skills|length }})</h2>
+        <p class="font-body text-body-sm text-dark-on-surface-variant">Consistent naming prevents false skill mismatches during task allocation.</p>
+      </div>
+
+      <form method="post" class="flex gap-gutter-sm">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_skill">
+        <input type="text" name="name" required placeholder="Add skill (e.g. Kubernetes)"
+               class="flex-1 rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-3 py-2 font-body text-body-md text-dark-on-surface focus:border-dark-primary">
+        <button type="submit" class="px-4 py-2 rounded bg-dark-primary text-dark-on-primary font-label text-label-md hover:bg-dark-primary-container transition-colors duration-state-change">
+          Add skill
+        </button>
+      </form>
+
+      <div class="flex flex-wrap gap-gutter-sm">
+        {% for skill in skills %}
+          <div class="inline-flex items-center gap-1.5 pl-3 pr-2 py-1.5 rounded-full bg-dark-secondary-container text-dark-on-secondary-container font-label text-label-md">
+            <span>{{ skill.name }}</span>
+            <span class="font-mono text-label-sm opacity-75">({{ skill.profile_count }})</span>
+            <form method="post" class="inline">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="delete_skill">
+              <input type="hidden" name="skill_id" value="{{ skill.id }}">
+              <button type="submit" aria-label="Remove {{ skill.name }}" class="inline-flex items-center justify-center w-5 h-5 rounded-full hover:bg-dark-error-container hover:text-dark-on-error-container transition-colors">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+              </button>
+            </form>
+          </div>
+        {% empty %}
+          <p class="font-body text-body-md text-dark-on-surface-variant">No canonical skill tags created yet.</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "app_base.html" %}
+
+{% block title %}My Workload & Tasks — WorkBalance{% endblock %}
+{% block page_title %}My Workload &amp; Tasks{% endblock %}
+{% block page_subtitle %}{% if profile.department %}{{ profile.department.name }} Department · {% endif %}Active tasks contribute to your workload score{% endblock %}
+
+{% block content %}
+  <!-- Personal Workload & Skills Summary -->
+  <section class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch">
+    <article class="md:col-span-2 h-full bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+      <div class="flex items-start justify-between gap-gutter-md">
+        <div>
+          <h2 class="font-headline text-title-lg text-dark-on-surface">Personal capacity</h2>
+          <p class="font-body text-body-sm text-dark-on-surface-variant">Completed tasks automatically free up your capacity points.</p>
+        </div>
+        {% include "project_1/partials/band_badge.html" with band_key=band_key band_label=band_label pct=workload_pct %}
+      </div>
+      <div class="flex flex-col gap-gutter-xs">
+        <div class="w-full h-3 rounded-full bg-dark-surface-container overflow-hidden">
+          <div class="h-full rounded-full transition-all duration-surface-enter {% if band_key == 'underutilized' %}bg-dark-underutilized{% elif band_key == 'balanced' %}bg-dark-balanced{% elif band_key == 'near_capacity' %}bg-dark-near-capacity{% else %}bg-dark-error{% endif %}"
+               style="width: {{ bar_width_pct }}%;"></div>
+        </div>
+        <div class="flex items-center justify-between font-mono text-mono-md text-dark-on-surface-variant tabular-nums">
+          <span>{{ active_points }} / {{ capacity_pts }} pts active</span>
+          <span>{{ remaining_points }} pts remaining</span>
+        </div>
+      </div>
+    </article>
+
+    <article id="my-skills" class="h-full bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+      <h2 class="font-headline text-title-lg text-dark-on-surface">Verified skills</h2>
+      <p class="font-body text-body-sm text-dark-on-surface-variant">Maintained by your Manager</p>
+      <div class="flex flex-wrap gap-gutter-xs pt-1">
+        {% for skill in profile.skills.all %}
+          <span class="px-2.5 py-1 rounded-full bg-dark-surface-container-low border border-dark-outline-variant font-label text-label-sm text-dark-on-surface">
+            {{ skill.name }}
+          </span>
+        {% empty %}
+          <span class="font-body text-body-sm text-dark-on-surface-variant">No verified skills assigned yet.</span>
+        {% endfor %}
+      </div>
+    </article>
+  </section>
+
+  <!-- Assigned Tasks Table -->
+  <section id="assigned-tasks" class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+    <div class="flex items-center justify-between">
+      <h2 class="font-headline text-title-lg text-dark-on-surface">Assigned tasks ({{ tasks|length }})</h2>
+      <span class="font-body text-body-sm text-dark-on-surface-variant">Update status as you make progress</span>
+    </div>
+
+    <div class="w-full overflow-x-auto border border-dark-outline-variant rounded">
+      <table class="w-full text-left border-collapse">
+        <thead class="bg-dark-surface-container-low border-b border-dark-outline-variant">
+          <tr>
+            <th scope="col" class="px-4 py-3 font-label text-label-md text-dark-on-surface-variant">Task</th>
+            <th scope="col" class="px-4 py-3 font-label text-label-md text-dark-on-surface-variant">Priority</th>
+            <th scope="col" class="px-4 py-3 font-label text-label-md text-dark-on-surface-variant">Complexity</th>
+            <th scope="col" class="px-4 py-3 font-label text-label-md text-dark-on-surface-variant">Deadline</th>
+            <th scope="col" class="px-4 py-3 font-label text-label-md text-dark-on-surface-variant">Status</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-dark-outline-variant">
+          {% for task in tasks %}
+            <tr class="hover:bg-dark-surface-container-low transition-colors duration-state-change">
+              <td class="px-4 py-3">
+                <a href="{% url 'employee_task_detail' task.id %}" class="font-label text-label-md text-dark-on-surface hover:text-dark-primary">
+                  {{ task.title }}
+                </a>
+                <div class="font-body text-body-sm text-dark-on-surface-variant">
+                  {% for skill in task.required_skills.all %}{{ skill.name }}{% if not forloop.last %} · {% endif %}{% empty %}General{% endfor %}
+                </div>
+              </td>
+              <td class="px-4 py-3">
+                {% if task.priority == 'high' %}
+                  <span class="px-2.5 py-0.5 rounded-full bg-dark-error-container text-dark-on-error-container font-label text-label-sm">High</span>
+                {% elif task.priority == 'medium' %}
+                  <span class="px-2.5 py-0.5 rounded-full bg-dark-near-capacity-container text-dark-on-near-capacity-container font-label text-label-sm">Medium</span>
+                {% else %}
+                  <span class="px-2.5 py-0.5 rounded-full bg-dark-surface-container text-dark-on-surface-variant font-label text-label-sm">Low</span>
+                {% endif %}
+              </td>
+              <td class="px-4 py-3 font-mono text-mono-md text-dark-on-surface tabular-nums">{{ task.complexity }} / 5 pts</td>
+              <td class="px-4 py-3 font-body text-body-md text-dark-on-surface-variant tabular-nums">
+                {% if task.deadline %}{{ task.deadline|date:"M j, Y" }}{% else %}—{% endif %}
+              </td>
+              <td class="px-4 py-3">
+                <form method="post" action="{% url 'update_task_status' task.id %}" class="flex items-center gap-gutter-xs">
+                  {% csrf_token %}
+                  <select name="status" aria-label="Status for {{ task.title }}" onchange="this.form.submit()"
+                          class="rounded border border-dark-outline-variant bg-dark-surface-container-lowest px-2.5 py-1.5 font-label text-label-md text-dark-on-surface focus:border-dark-primary focus:ring-2 focus:ring-dark-primary/20">
+                    {% for value, label in status_choices %}
+                      <option value="{{ value }}" {% if task.status == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                  </select>
+                  <noscript>
+                    <button type="submit" class="px-2.5 py-1 rounded bg-dark-primary text-dark-on-primary font-label text-label-sm">Update</button>
+                  </noscript>
+                </form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="5" class="px-4 py-6 text-center font-body text-body-md text-dark-on-surface-variant">
+                You have no tasks assigned right now.
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}

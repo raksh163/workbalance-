@@ -1,0 +1,94 @@
+{% extends "app_base.html" %}
+
+{% block title %}Workload Analytics — WorkBalance{% endblock %}
+{% block page_title %}Workload Analytics{% endblock %}
+{% block page_subtitle %}Organization-wide utilization bands and task completion velocity{% endblock %}
+
+{% block header_actions %}
+  <span class="px-2.5 py-1 rounded-full bg-dark-surface-container text-dark-on-surface-variant font-label text-label-sm">{{ total_staff }} active staff</span>
+{% endblock %}
+
+{% block content %}
+  <section class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+    <!-- Workload Band Distribution -->
+    <article class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+      <div>
+        <h2 class="font-headline text-title-lg text-dark-on-surface">Employee distribution by band</h2>
+        <p class="font-body text-body-sm text-dark-on-surface-variant">Identifies overloaded and underutilized team members</p>
+      </div>
+
+      <div class="flex flex-col gap-gutter-md pt-2">
+        {% for band in band_stats %}
+          <div class="flex flex-col gap-1">
+            <div class="flex justify-between font-label text-label-md">
+              <span class="{{ band.text_class }}">{{ band.label }}</span>
+              <span class="font-mono text-mono-md tabular-nums">{{ band.count }} staff · {{ band.pct }}%</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-dark-surface-container overflow-hidden">
+              <div class="h-full {{ band.bar_class }} rounded-full" style="width: {{ band.pct }}%;"></div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </article>
+
+    <!-- Task Completion Statistics -->
+    <article class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-gutter-md">
+      <div>
+        <h2 class="font-headline text-title-lg text-dark-on-surface">Weekly completion points</h2>
+        <p class="font-body text-body-sm text-dark-on-surface-variant">Completed complexity points per week across departments</p>
+      </div>
+
+      <div class="grid grid-cols-5 gap-gutter-md items-end h-44 pt-4 border-b border-dark-outline-variant pb-2">
+        {% for week in weekly_stats %}
+          <div class="flex flex-col items-center gap-2 h-full justify-end">
+            <span class="font-mono text-mono-md {% if week.is_current %}text-dark-balanced{% else %}text-dark-on-surface-variant{% endif %} tabular-nums">
+              {{ week.points }}
+            </span>
+            <div class="w-full {% if week.is_current %}bg-dark-balanced{% else %}bg-dark-primary{% endif %} rounded-t" style="height: {{ week.height_pct }}%;"></div>
+          </div>
+        {% endfor %}
+      </div>
+      <div class="grid grid-cols-5 gap-gutter-md text-center font-label text-label-sm text-dark-on-surface-variant">
+        {% for week in weekly_stats %}
+          <span>{{ week.label }}</span>
+        {% endfor %}
+      </div>
+    </article>
+  </section>
+
+  <!-- Recently Completed Tasks -->
+  <section class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+    <h2 class="font-headline text-title-lg text-dark-on-surface">Recently completed tasks</h2>
+    <div class="w-full overflow-x-auto border border-dark-outline-variant rounded">
+      <table class="w-full text-left border-collapse">
+        <thead class="bg-dark-surface-container-low border-b border-dark-outline-variant">
+          <tr>
+            <th scope="col" class="px-4 py-2.5 font-label text-label-md text-dark-on-surface-variant">Task</th>
+            <th scope="col" class="px-4 py-2.5 font-label text-label-md text-dark-on-surface-variant">Completed by</th>
+            <th scope="col" class="px-4 py-2.5 font-label text-label-md text-dark-on-surface-variant">Complexity freed</th>
+            <th scope="col" class="px-4 py-2.5 font-label text-label-md text-dark-on-surface-variant">Completed on</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-dark-outline-variant">
+          {% for task in recent_completed %}
+            <tr>
+              <td class="px-4 py-3 font-label text-label-md text-dark-on-surface">{{ task.title }}</td>
+              <td class="px-4 py-3 font-body text-body-md text-dark-on-surface-variant">
+                {% if task.assigned_to %}{{ task.assigned_to.profile.display_name }}{% else %}—{% endif %}
+              </td>
+              <td class="px-4 py-3 font-mono text-mono-md text-dark-balanced tabular-nums">{{ task.complexity }} / 5 pts</td>
+              <td class="px-4 py-3 font-body text-body-sm text-dark-on-surface-variant tabular-nums">
+                {{ task.completed_at|date:"M j, Y" }}
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="4" class="px-4 py-6 text-center font-body text-body-md text-dark-on-surface-variant">No completed tasks recorded yet.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+{% endblock %}
