@@ -1,5 +1,5 @@
 from django.urls import path
-
+from . import api_views
 from . import views, views_admin, views_employee, views_manager
 
 urlpatterns = [
@@ -19,4 +19,7 @@ urlpatterns = [
     path('employee/', views_employee.employee_dashboard, name='employee_dashboard'),
     path('employee/tasks/<int:task_id>/', views_employee.employee_task_detail, name='employee_task_detail'),
     path('employee/tasks/<int:task_id>/status/', views_employee.update_task_status, name='update_task_status'),
+    path('api/manager/workload/',
+     api_views.employee_workload_api,
+     name='employee_workload_api'),
 ]
