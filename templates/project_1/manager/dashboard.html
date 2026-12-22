@@ -1,4 +1,5 @@
 {% extends "app_base.html" %}
+{% load static %}
 
 {% block title %}Manager Dashboard — WorkBalance{% endblock %}
 {% block page_title %}Manager Dashboard{% endblock %}
@@ -209,32 +210,11 @@
     </article>
   </section>
 
-  <!-- Team Workload Snapshot -->
-  <section id="team-capacity" class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
-    <div class="flex items-center justify-between">
-      <h2 class="font-headline text-title-lg text-dark-on-surface">Team capacity overview</h2>
-      <span class="font-body text-body-sm text-dark-on-surface-variant">Formula: (Active pts / Capacity pts) × 100</span>
-    </div>
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
-      {% for s in summaries %}
-        <div class="p-3 rounded border border-dark-outline-variant flex flex-col gap-gutter-xs">
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-label text-label-md text-dark-on-surface truncate">
-              {{ s.profile.display_name }}{% if s.profile.department %} · {{ s.profile.department.name }}{% endif %}
-            </span>
-            {% include "project_1/partials/band_badge.html" with band_key=s.band_key band_label=s.band_label pct=s.workload_pct %}
-          </div>
-          <div class="w-full h-2 rounded-full bg-dark-surface-container overflow-hidden">
-            <div class="h-full rounded-full {% if s.band_key == 'underutilized' %}bg-dark-underutilized{% elif s.band_key == 'balanced' %}bg-dark-balanced{% elif s.band_key == 'near_capacity' %}bg-dark-near-capacity{% else %}bg-dark-error{% endif %}"
-                 style="width: {% if s.workload_pct > 100 %}100{% else %}{{ s.workload_pct }}{% endif %}%;"></div>
-          </div>
-          <span class="font-mono text-mono-md text-dark-on-surface-variant tabular-nums">
-            {{ s.active_points }} / {{ s.capacity_pts }} pts active
-          </span>
-        </div>
-      {% empty %}
-        <p class="font-body text-body-md text-dark-on-surface-variant">No active employees found.</p>
-      {% endfor %}
-    </div>
+   <!-- React Workload Component -->
+  <section id="team-capacity" class="bg-dark-surface-container-lowest border border-dark-outline-variant rounded-md p-gutter-lg">
+    <div id="app"></div>
   </section>
+
+  <!-- React Production Bundle -->
+  <script type="module" src="{% static 'react/assets/workbalance.js' %}"></script>
 {% endblock %}
