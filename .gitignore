@@ -1,7 +1,20 @@
-db.sqlite3
-env/
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+
+# Virtual environments
+env/
+.venv/
+venv/
+
+# Environment variables
 .env
 .env.*
 !.env.example
+
+# Local database and backups
+db.sqlite3
+workbalance_backup/
+
+# Node dependencies
+node_modules/
